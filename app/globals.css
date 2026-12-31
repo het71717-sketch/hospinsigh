@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Avron Insights Brand Colors */
+    --avron-red: #ED1C24;
+    --avron-cyan: #00AEEF;
+    --deep-navy: #0B2345;
+    --medical-blue: #087CC1;
+    --dark-gray: #4A4A4A;
+    --app-bg: #F5F7FA;
+    --border-gray: #DCE4EC;
+    --success: #16845B;
+    --warning: #D97706;
+
+    --background: 0 0% 100%;
+    --foreground: 210 25% 18%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 25% 18%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 25% 18%;
+    --primary: 199 100% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 213 30% 96%;
+    --secondary-foreground: 210 25% 18%;
+    --muted: 213 30% 96%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 213 30% 93%;
+    --accent-foreground: 210 25% 18%;
+    --destructive: 359 84% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 199 100% 47%;
+    --chart-1: 199 100% 47%;
+    --chart-2: 213 73% 38%;
+    --chart-3: 359 84% 52%;
+    --chart-4: 143 55% 30%;
+    --chart-5: 38 92% 50%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222 47% 8%;
+    --foreground: 213 31% 91%;
+    --card: 222 47% 11%;
+    --card-foreground: 213 31% 91%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 213 31% 91%;
+    --primary: 199 100% 55%;
+    --primary-foreground: 222 47% 8%;
+    --secondary: 222 47% 15%;
+    --secondary-foreground: 213 31% 91%;
+    --muted: 222 47% 15%;
+    --muted-foreground: 215 20% 55%;
+    --accent: 222 47% 18%;
+    --accent-foreground: 213 31% 91%;
+    --destructive: 359 70% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 47% 18%;
+    --input: 222 47% 18%;
+    --ring: 199 100% 55%;
+    --chart-1: 199 100% 55%;
+    --chart-2: 213 73% 55%;
+    --chart-3: 359 70% 60%;
+    --chart-4: 143 55% 45%;
+    --chart-5: 38 92% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* Avron Brand utilities */
+.bg-app { background-color: var(--app-bg); }
+.text-navy { color: var(--deep-navy); }
+.bg-navy { background-color: var(--deep-navy); }
+.text-avron-red { color: var(--avron-red); }
+.bg-avron-red { background-color: var(--avron-red); }
+.text-avron-cyan { color: var(--avron-cyan); }
+.bg-avron-cyan { background-color: var(--avron-cyan); }
+
+@layer components {
+  /* Smiley rating */
+  .smiley-btn {
+    @apply flex flex-col items-center gap-1 p-3 rounded-2xl border-2 border-transparent
+      transition-all duration-200 cursor-pointer select-none;
+  }
+  .smiley-btn:hover { @apply scale-105; }
+  .smiley-btn.selected { @apply border-[#00AEEF] bg-[#00AEEF]/10 scale-105; }
+
+  /* Shared form controls */
+  .input-base {
+    @apply w-full border border-[#DCE4EC] dark:border-white/10 rounded-xl px-4 py-3 text-base
+      bg-white dark:bg-[#0B1929] text-[#0B2345] dark:text-white
+      focus:outline-none focus:ring-2 focus:ring-[#00AEEF]
+      placeholder:text-gray-400 dark:placeholder:text-white/40;
+    min-width: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 3rem;
+  }
+  .input-base:disabled {
+    @apply bg-gray-50 dark:bg-white/5 cursor-not-allowed opacity-70;
+  }
+
+  /* Tablet-optimized touch targets */
+  .touch-target {
+    min-height: 56px;
+    min-width: 56px;
+  }
+}
+
+/* Print styles */
+@media print {
+  .no-print { display: none !important; }
+  .print-break { page-break-before: always; }
+  body { background: white; color: black; }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
