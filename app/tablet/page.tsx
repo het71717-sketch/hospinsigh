@@ -13,8 +13,6 @@ const LANGS: { code: Lang; label: string; nativeLabel: string }[] = [
   { code: 'gu', label: 'Gujarati', nativeLabel: 'ગુજરાતી' },
 ];
 
-const STAFF_FUNCTION_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/staff-feedback`;
-
 export default function TabletWelcome() {
   const [lang, setLang] = useState<Lang>('en');
   const [showLangPicker, setShowLangPicker] = useState(false);

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Stethoscope, PlusCircle, Loader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Stethoscope, PlusCircle, Loader2, Search, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Field } from './field';
 import type { Doctor, TabletTr } from './types';
@@ -17,20 +17,37 @@ interface DoctorPickerProps {
   onDoctorAdded: (doctor: Doctor) => void;
 }
 
+/** Case/space/dot-insensitive match: "drjane smith" finds "Dr. Jane Smith". */
+const norm = (s: string) => s.toLowerCase().replace(/[\s\u00a0.]/g, '').replace(/^dr/, '');
+
 export function DoctorPicker({ doctors, departmentId, value, error, label, tr, onSelect, onDoctorAdded }: DoctorPickerProps) {
   const [addingDoctor, setAddingDoctor] = useState(false);
   const [newDoctorName, setNewDoctorName] = useState('');
   const [doctorError, setDoctorError] = useState('');
   const [notice, setNotice] = useState('');
   const [addingLoading, setAddingLoading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
 
-  const visibleDoctors = doctors.filter((d) => !departmentId || !d.department_id || d.department_id === departmentId);
+  const visibleDoctors = useMemo(
+    () => doctors.filter((d) => !departmentId || !d.department_id || d.department_id === departmentId),
+    [doctors, departmentId],
+  );
+
+  const filteredDoctors = useMemo(() => {
+    const key = norm(search.trim());
+    if (!key) return visibleDoctors;
+    return visibleDoctors.filter((d) => norm(d.name).includes(key));
+  }, [visibleDoctors, search]);
+
+  const selectedDoctor = doctors.find((d) => d.id === value) ?? null;
 
   const handleAddDoctor = async () => {
     setDoctorError('');
     const raw = newDoctorName.trim();
     if (raw.length < 3 || raw.length > 80) { setDoctorError(tr.doctorNameInvalid); return; }
-    if (/[0-9<>{}|;@#$%^&*=+_/"`~[\]\\]/.test(raw)) { setDoctorError(tr.doctorNameInvalid); return; }
+    // "&" and "." allowed (real names contain them, e.g. "Head & Neck Associates")
+    if (/[0-9<>{}|;@#$%^*=+_\/"`~[\]\\]/.test(raw)) { setDoctorError(tr.doctorNameInvalid); return; }
     let name = raw;
     if (/^[a-zA-Z]/.test(name) && !/^dr\.?\s/i.test(name)) name = `Dr. ${name}`;
 
@@ -61,28 +78,81 @@ export function DoctorPicker({ doctors, departmentId, value, error, label, tr, o
     onSelect(null);
   };
 
+  const choose = (d: Doctor) => {
+    onSelect(d);
+    setPickerOpen(false);
+    setSearch('');
+  };
+
   return (
     <>
       <Field label={label} required error={error} icon={<Stethoscope className="w-5 h-5 text-gray-400" />} select>
-        <select
-          value={addingDoctor ? '__new__' : value}
-          onChange={(e) => {
-            if (e.target.value === '__new__') {
-              setAddingDoctor(true);
-              setDoctorError('');
-              return;
-            }
-            setAddingDoctor(false);
-            onSelect(doctors.find((d) => d.id === e.target.value) ?? null);
-          }}
-          className="input-base pl-12 pr-12 appearance-none"
+        <button
+          type="button"
+          onClick={() => { if (departmentId) { setPickerOpen(true); setSearch(''); } }}
+          className={`input-base pl-12 pr-12 text-left flex items-center justify-between ${!departmentId ? 'opacity-60 cursor-not-allowed' : ''}`}
         >
-          <option value="">{tr.selectDoctor}</option>
-          {visibleDoctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          <option value="__new__" disabled={!departmentId}>＋ {tr.addNewDoctor}</option>
-        </select>
+          <span className={selectedDoctor ? 'text-[#0B2345] dark:text-white truncate' : 'text-gray-400 truncate'}>
+            {selectedDoctor ? selectedDoctor.name : (departmentId ? tr.selectDoctor : tr.selectDeptFirst)}
+          </span>
+        </button>
       </Field>
       {!departmentId && <p className="text-xs text-gray-400 -mt-3">{tr.selectDeptFirst}</p>}
+      {!addingDoctor && pickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/40" onClick={() => setPickerOpen(false)}>
+          <div
+            className="bg-white dark:bg-[#0F2035] rounded-2xl shadow-2xl w-full max-w-md mt-16 sm:mt-24 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-[#DCE4EC] dark:border-white/10">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setPickerOpen(false); }}
+                  placeholder={tr.typeOrSelect}
+                  className="w-full border border-[#DCE4EC] dark:border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-sm bg-white dark:bg-[#0B1929] text-[#0B2345] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00AEEF]"
+                  autoFocus
+                />
+                {search && (
+                  <button type="button" onClick={() => setSearch('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="max-h-80 overflow-y-auto">
+              {filteredDoctors.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => choose(d)}
+                  className={`w-full text-left px-5 py-3 text-sm border-b border-[#DCE4EC] dark:border-white/5 last:border-b-0 transition-colors
+                    ${d.id === value ? 'bg-[#EBF5FB] text-[#00AEEF] font-semibold' : 'text-[#0B2345] dark:text-white hover:bg-[#F5F7FA] dark:hover:bg-white/5'}`}
+                >
+                  {d.name}
+                </button>
+              ))}
+              {filteredDoctors.length === 0 && (
+                <p className="px-5 py-6 text-sm text-gray-400 text-center">No doctors match &ldquo;{search}&rdquo;</p>
+              )}
+            </div>
+            <div className="p-3 border-t border-[#DCE4EC] dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => { setPickerOpen(false); setAddingDoctor(true); setDoctorError(''); }}
+                disabled={!departmentId}
+                className="w-full flex items-center justify-center gap-2 text-[#00AEEF] text-sm font-semibold py-2.5 rounded-xl hover:bg-[#EBF5FB] dark:hover:bg-[#00AEEF]/10 disabled:opacity-50"
+              >
+                <PlusCircle className="w-4 h-4" /> {tr.addNewDoctor}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {addingDoctor && (
         <div className="bg-[#EBF5FB] dark:bg-[#00AEEF]/10 rounded-2xl p-4 space-y-3 -mt-2">
           <div className="flex items-center gap-2">
